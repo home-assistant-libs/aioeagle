@@ -6,6 +6,7 @@ import asyncio
 import logging
 import ssl as ssl_lib
 from time import time
+from typing import Literal
 
 from aiohttp import ClientSession, encode_basic_auth
 import xmltodict
@@ -27,7 +28,7 @@ class EagleHub:
         install_code: str,
         *,
         host: str | None = None,
-        protocol: str = "http",
+        protocol: Literal["http", "https"] = "http",
         port: int | None = None,
         ssl: bool | ssl_lib.SSLContext | None = None,
     ) -> None:
