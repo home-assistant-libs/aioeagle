@@ -47,7 +47,7 @@ python3 example.py <cloud_id> <install_code>
 
 ## Timeouts
 
-Aioeagle does not specify any timeouts for any requests. You will need to specify them in your own code. We recommend the `async_timeout` package:
+Aioeagle does not specify any timeouts for any requests, except that `protocol="auto"` gives HTTPS 10 seconds before trying HTTP, so allow more than that in total. You will need to specify them in your own code. We recommend the `async_timeout` package:
 
 ```python
 import async_timeout
