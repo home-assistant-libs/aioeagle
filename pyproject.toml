@@ -4,9 +4,9 @@ requires = ["setuptools>=77.0"]
 
 [project]
 name = "aioeagle"
-version = "1.1.1"
+version = "1.2.0"
 license = "Apache-2.0"
-description = "Python module to talk to Rainforest EAGLE-200."
+description = "Python module to talk to Rainforest EAGLE-200 and EAGLE 3."
 readme = "README.md"
 authors = [{ name = "Paulus Schoutsen", email = "paulus@paulusschoutsen.nl" }]
 requires-python = ">=3.10"
