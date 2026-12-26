@@ -40,39 +40,39 @@ class ElectricMeter:
     @property
     def is_connected(self) -> bool:
         """Return connection status."""
-        return self.details["ConnectionStatus"] == "Connected"
+        return self.details.get("ConnectionStatus") == "Connected"
 
     @property
-    def connection_status(self) -> str:
-        return self.details["ConnectionStatus"]
+    def connection_status(self) -> str | None:
+        return self.details.get("ConnectionStatus")
 
     @property
     def hardware_address(self) -> str:
         return self.details["HardwareAddress"]
 
     @property
-    def last_contact(self) -> str:
-        return self.details["LastContact"]
+    def last_contact(self) -> str | None:
+        return self.details.get("LastContact")
 
     @property
-    def manufacturer(self) -> str:
-        return self.details["Manufacturer"]
+    def manufacturer(self) -> str | None:
+        return self.details.get("Manufacturer")
 
     @property
-    def model_id(self) -> str:
-        return self.details["ModelId"]
+    def model_id(self) -> str | None:
+        return self.details.get("ModelId")
 
     @property
-    def name(self) -> str:
-        return self.details["Name"]
+    def name(self) -> str | None:
+        return self.details.get("Name")
 
     @property
-    def network_address(self) -> str:
-        return self.details["NetworkAddress"]
+    def network_address(self) -> str | None:
+        return self.details.get("NetworkAddress")
 
     @property
-    def protocol(self) -> str:
-        return self.details["Protocol"]
+    def protocol(self) -> str | None:
+        return self.details.get("Protocol")
 
     def create_command(self, command, extra_data={}):
         """Create command targeting this device."""
@@ -87,7 +87,8 @@ class ElectricMeter:
                 "device_details",
             )
         )
-        return xmltodict_ensure_list(data["Device"]["Components"], "Component")
+        device = data.get("Device") or {}
+        return xmltodict_ensure_list(device.get("Components"), "Component")
 
     async def get_device_query(self, variables=None):
         """Query data."""
@@ -106,14 +107,16 @@ class ElectricMeter:
                 {"Components": components},
             )
         )
-        self.details = data["Device"]["DeviceDetails"]
+        device = data.get("Device") or {}
+        self.details = {**self.details, **(device.get("DeviceDetails") or {})}
 
         result = {}
-        for component in xmltodict_ensure_list(
-            data["Device"]["Components"], "Component"
-        ):
-            for variable in component["Variables"]["Variable"]:
-                result[variable["Name"]] = variable
+        for component in xmltodict_ensure_list(device.get("Components"), "Component"):
+            for variable in xmltodict_ensure_list(
+                component.get("Variables"), "Variable"
+            ):
+                if variable.get("Name"):
+                    result[variable["Name"]] = {"Value": None, **variable}
 
         return result
 
