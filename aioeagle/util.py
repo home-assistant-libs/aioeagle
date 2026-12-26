@@ -7,12 +7,13 @@ def xmltodict_ensure_list(value, key):
     if value is None:
         return []
 
-    value = value[key]
+    value = value.get(key)
 
-    if isinstance(value, list):
-        return value
+    if not isinstance(value, list):
+        value = [value]
 
-    return [value]
+    # xmltodict parses an empty element as None
+    return [item for item in value if item is not None]
 
 
 def create_command(command, extra_data={}):

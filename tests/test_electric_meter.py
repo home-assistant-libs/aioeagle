@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 import xmltodict
 
 from aioeagle.electric_meter import ElectricMeter
+from aioeagle.hub import EagleHub
 
 
 class TestElectricMeter(unittest.IsolatedAsyncioTestCase):
@@ -93,6 +94,53 @@ class TestElectricMeter(unittest.IsolatedAsyncioTestCase):
             result["zigbee:InstantaneousDemand"]["Value"],
             "1.234",
         )
+
+    async def test_device_query_partial_variables(self) -> None:
+        """Test get_device_query with empty elements and missing Name or Value."""
+        parsed = xmltodict.parse(
+            "<Device><DeviceDetails/><Components><Component/><Component><Variables>"
+            "<Variable/>"
+            "<Variable><Value>1</Value></Variable>"
+            "<Variable><Name>no_value</Name></Variable>"
+            "<Variable><Name>complete</Name><Value>2</Value></Variable>"
+            "</Variables></Component></Components></Device>",
+            dict_constructor=dict,
+        )
+        meter = ElectricMeter(
+            {"HardwareAddress": "0x0013500500123456"},
+            AsyncMock(return_value=parsed),
+        )
+
+        result = await meter.get_device_query()
+
+        self.assertEqual(
+            {name: variable["Value"] for name, variable in result.items()},
+            {"no_value": None, "complete": "2"},
+        )
+
+    async def test_device_list_with_empty_device(self) -> None:
+        """Test get_device_list skips empty Device elements."""
+        meter_xml = (
+            "<Device><HardwareAddress>0x01</HardwareAddress>"
+            "<ModelId>electric_meter</ModelId></Device>"
+        )
+        for devices, addresses in (
+            ("", []),
+            ("<Device/>", []),
+            ("<Device><Name>No model</Name></Device>", []),
+            (f"<Device/>{meter_xml}", ["0x01"]),
+        ):
+            with self.subTest(devices):
+                hub = EagleHub(MagicMock(), "abcdef", "0123456789abcdef")
+                hub.make_request = AsyncMock(
+                    return_value=xmltodict.parse(
+                        f"<DeviceList>{devices}</DeviceList>", dict_constructor=dict
+                    )
+                )
+
+                meters = await hub.get_device_list()
+
+                self.assertEqual([m.hardware_address for m in meters], addresses)
 
 
 if __name__ == "__main__":

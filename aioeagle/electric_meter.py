@@ -40,39 +40,39 @@ class ElectricMeter:
     @property
     def is_connected(self) -> bool:
         """Return connection status."""
-        return (self.details or {}).get("ConnectionStatus") == "Connected"
+        return self.details.get("ConnectionStatus") == "Connected"
 
     @property
     def connection_status(self) -> str | None:
-        return (self.details or {}).get("ConnectionStatus")
+        return self.details.get("ConnectionStatus")
 
     @property
-    def hardware_address(self) -> str | None:
-        return (self.details or {}).get("HardwareAddress")
+    def hardware_address(self) -> str:
+        return self.details["HardwareAddress"]
 
     @property
     def last_contact(self) -> str | None:
-        return (self.details or {}).get("LastContact")
+        return self.details.get("LastContact")
 
     @property
     def manufacturer(self) -> str | None:
-        return (self.details or {}).get("Manufacturer")
+        return self.details.get("Manufacturer")
 
     @property
     def model_id(self) -> str | None:
-        return (self.details or {}).get("ModelId")
+        return self.details.get("ModelId")
 
     @property
     def name(self) -> str | None:
-        return (self.details or {}).get("Name")
+        return self.details.get("Name")
 
     @property
     def network_address(self) -> str | None:
-        return (self.details or {}).get("NetworkAddress")
+        return self.details.get("NetworkAddress")
 
     @property
     def protocol(self) -> str | None:
-        return (self.details or {}).get("Protocol")
+        return self.details.get("Protocol")
 
     def create_command(self, command, extra_data={}):
         """Create command targeting this device."""
@@ -87,10 +87,8 @@ class ElectricMeter:
                 "device_details",
             )
         )
-        dev = (data or {}).get("Device") or {}
-        if "Components" not in dev or not dev["Components"]:
-            return []
-        return xmltodict_ensure_list(dev["Components"], "Component")
+        device = data.get("Device") or {}
+        return xmltodict_ensure_list(device.get("Components"), "Component")
 
     async def get_device_query(self, variables=None):
         """Query data."""
@@ -109,20 +107,18 @@ class ElectricMeter:
                 {"Components": components},
             )
         )
-        dev = (data or {}).get("Device") or {}
-        if isinstance(dev.get("DeviceDetails"), dict):
-            self.details = {**(self.details or {}), **dev["DeviceDetails"]}
+        device = data.get("Device") or {}
+        self.details = {**self.details, **(device.get("DeviceDetails") or {})}
 
         result = {}
-        if "Components" not in dev or not dev["Components"]:
-            return result
-        for component in xmltodict_ensure_list(dev["Components"], "Component"):
+        for component in xmltodict_ensure_list(device.get("Components"), "Component"):
             for variable in xmltodict_ensure_list(
-                (component or {}).get("Variables"), "Variable"
+                component.get("Variables"), "Variable"
             ):
-                result[variable["Name"]] = variable
+                if variable.get("Name"):
+                    result[variable["Name"]] = {"Value": None, **variable}
 
         return result
 
     def __repr__(self) -> str:
-        return f"<ElectricMeter {(self.details or {}).get('Name', '')}>"
+        return f"<ElectricMeter {self.details.get('Name', '')}>"
