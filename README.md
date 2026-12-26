@@ -1,6 +1,6 @@
 # Aioeagle
 
-## Asynchronous library to control Rainforest EAGLE-200
+## Asynchronous library to control Rainforest EAGLE-200 and EAGLE 3
 
 Requires Python 3.8+ and uses asyncio and aiohttp.
 
@@ -39,15 +39,23 @@ async def run(websession):
 asyncio.run(main())
 ```
 
+## EAGLE 3
+
+The EAGLE 3 can require HTTPS and uses a self-signed certificate. Pass `protocol="https"` and `ssl=False` to connect to it. Use `protocol="auto"` if you do not know which protocol the gateway supports: the hub tries HTTPS first, then HTTP.
+
+```python
+hub = EagleHub(websession, CLOUD_ID, INSTALL_CODE, protocol="auto", ssl=False)
+```
+
 ## Testing locally
 
 ```bash
-python3 example.py <cloud_id> <install_code>
+python3 example.py <cloud_id> <install_code> [ip_address] [--https]
 ```
 
 ## Timeouts
 
-Aioeagle does not specify any timeouts for any requests. You will need to specify them in your own code. We recommend the `async_timeout` package:
+Aioeagle does not specify any timeouts for any requests, except that `protocol="auto"` gives HTTPS 10 seconds before trying HTTP, so allow more than that in total. You will need to specify them in your own code. We recommend the `async_timeout` package:
 
 ```python
 import async_timeout
